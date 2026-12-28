@@ -38,31 +38,21 @@ else
 fi
 
 echo "→ Ищу сборку для macOS…"
-ZIP_URL="$(
+RELEASE="$(
   curl -fsSL "${API}?per_page=20" | python3 -c '
-import json, sys
-releases = json.load(sys.stdin)
-
-def pick(assets, predicate):
-    for a in assets:
-        name = a.get("name") or ""
-        if predicate(name):
-            return a["browser_download_url"]
-    return None
-
-for rel in releases:
-    assets = rel.get("assets") or []
-    url = pick(assets, lambda n: n.endswith(".zip") and "macOS" in n and "MyClipboard" in n)
-    if url:
-        print(url); raise SystemExit(0)
-    # совместимость со старым именем MyClipboard-0.1.0.zip
-    url = pick(assets, lambda n: n.endswith(".zip") and "MyClipboard" in n and "windows" not in n.lower())
-    if url:
-        print(url); raise SystemExit(0)
-raise SystemExit(1)
-' 2>/dev/null || true
+import json, re, sys
+for release in json.load(sys.stdin):
+    if release.get("draft") or release.get("prerelease"):
+        continue
+    for asset in release.get("assets", []):
+        if not re.fullmatch(r"MyClipboard-[0-9.]+-macOS[.]zip", asset["name"]):
+            continue
+        print(asset["browser_download_url"], asset.get("digest") or "missing")
+        sys.exit(0)
+sys.exit(1)
+' || true
 )"
-
+read -r ZIP_URL DIGEST <<< "$RELEASE" || true
 if [[ -z "${ZIP_URL:-}" ]]; then
   echo ""
   echo "✗ Сборка для macOS пока недоступна."
@@ -75,6 +65,11 @@ echo "→ Скачиваю…"
 echo "  $ZIP_URL"
 curl -fL --progress-bar -o "$ZIP_FILE" "$ZIP_URL"
 
+if [[ "$DIGEST" != "sha256:$(shasum -a 256 "$ZIP_FILE" | cut -d' ' -f1)" ]]; then
+  echo "Ошибка проверки SHA-256. Установка отменена." >&2
+  exit 1
+fi
+
 echo "→ Распаковываю…"
 ditto -x -k "$ZIP_FILE" "$TMP/extracted"
 
@@ -84,17 +79,34 @@ if [[ -z "$APP_SRC" || ! -d "$APP_SRC" ]]; then
   exit 1
 fi
 
+codesign --verify --deep --strict "$APP_SRC"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_SRC/Contents/Info.plist")" == app.local.MyClipboard ]]
+if [[ "${MYCLIPBOARD_VERIFY_ONLY:-0}" == 1 ]]; then
+  echo "Архив и подпись приложения проверены."
+  exit 0
+fi
 if pgrep -x "MyClipboard" >/dev/null 2>&1; then
   echo "→ Закрываю текущий MyClipboard…"
   osascript -e 'tell application "MyClipboard" to quit' >/dev/null 2>&1 || true
-  sleep 1
-  pkill -x "MyClipboard" >/dev/null 2>&1 || true
+  for _ in {1..40}; do
+    pgrep -x "MyClipboard" >/dev/null 2>&1 || break
+    sleep 0.25
+  done
+  if pgrep -x "MyClipboard" >/dev/null 2>&1; then
+    echo "Закройте MyClipboard и повторите установку." >&2
+    exit 1
+  fi
 fi
 
 TARGET="$DEST/$APP_NAME"
 echo "→ Копирую в $TARGET"
-rm -rf "$TARGET"
-ditto "$APP_SRC" "$TARGET"
+if [[ -e "$TARGET" ]]; then mv "$TARGET" "$TMP/previous.app"; fi
+if ! ditto "$APP_SRC" "$TARGET" || ! codesign --verify --deep --strict "$TARGET"; then
+  if [[ -e "$TARGET" ]]; then mv "$TARGET" "$TMP/failed.app"; fi
+  if [[ -e "$TMP/previous.app" ]]; then mv "$TMP/previous.app" "$TARGET"; fi
+  echo "Ошибка установки. Предыдущая версия сохранена." >&2
+  exit 1
+fi
 
 echo "→ Снимаю карантин macOS…"
 xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
@@ -114,5 +126,5 @@ echo "  3. Скопируйте текст → ⌘⌥V → Enter"
 echo ""
 echo "Схема и подробности:"
 echo "  https://github.com/${REPO}/blob/main/INSTALL.md"
-echo "Обновить позже — снова эта же команда."
+echo "Обновления доступны в меню MyClipboard → Проверить обновления…"
 echo ""

@@ -93,9 +93,11 @@ try {
     $releases = Invoke-RestMethod -Uri $Api -Headers @{ "User-Agent" = "MyClipboard-install" }
     $zipUrl = $null
     foreach ($rel in $releases) {
+        if ($rel.draft -or $rel.prerelease) { continue }
         foreach ($asset in $rel.assets) {
             $name = [string]$asset.name
             if ($name -like "MyClipboard*-windows-x64.zip") {
+                $digest = [string]$asset.digest
                 $zipUrl = $asset.browser_download_url
                 break
             }
@@ -115,6 +117,8 @@ try {
     Write-Host "  $zipUrl"
     Download-WithProgress -Uri $zipUrl -OutFile $zipFile
 
+    $actual = "sha256:" + (Get-FileHash $zipFile -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($digest -ne $actual) { throw "Ошибка проверки SHA-256. Установка отменена." }
     $extract = Join-Path $Tmp "extracted"
     Expand-Archive -Path $zipFile -DestinationPath $extract -Force
 
