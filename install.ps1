@@ -90,13 +90,23 @@ New-Item -ItemType Directory -Force -Path $Tmp | Out-Null
 
 try {
     Write-Host "→ Ищу сборку для Windows…"
-    $releases = Invoke-RestMethod -Uri $Api -Headers @{ "User-Agent" = "MyClipboard-install" }
+    try {
+        $releases = Invoke-RestMethod -Uri $Api -Headers @{ "User-Agent" = "MyClipboard-install" } -TimeoutSec 25
+    } catch {
+        Write-Host "→ Проверяю публичный список сборок…"
+        $releases = Invoke-RestMethod -Uri "https://raw.githubusercontent.com/$Repo/main/latest.json" -TimeoutSec 25
+    }
     $zipUrl = $null
     foreach ($rel in $releases) {
         if ($rel.draft -or $rel.prerelease) { continue }
+        $tag = [string]$rel.tag_name
+        if ($tag -cmatch '^v([0-9]+[.][0-9]+[.][0-9]+)[.][0-9]+$') {
+            $expectedName = "MyClipboard-$($Matches[1])-windows-x64.zip"
+        } else { continue }
+        $expectedUrl = "https://github.com/$Repo/releases/download/$tag/$expectedName"
         foreach ($asset in $rel.assets) {
             $name = [string]$asset.name
-            if ($name -like "MyClipboard*-windows-x64.zip") {
+            if ($name -ceq $expectedName -and $asset.browser_download_url -ceq $expectedUrl) {
                 $digest = [string]$asset.digest
                 $zipUrl = $asset.browser_download_url
                 break

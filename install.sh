@@ -38,19 +38,31 @@ else
 fi
 
 echo "→ Ищу сборку для macOS…"
+CATALOG="$TMP/releases.json"
+if ! curl --connect-timeout 10 --max-time 25 -fsL "${API}?per_page=20" -o "$CATALOG"; then
+  echo "→ Проверяю публичный список сборок…"
+  curl -fsSL "https://raw.githubusercontent.com/${REPO}/main/latest.json" -o "$CATALOG"
+fi
 RELEASE="$(
-  curl -fsSL "${API}?per_page=20" | python3 -c '
+  python3 - "$CATALOG" "$REPO" <<'PYTHON'
 import json, re, sys
-for release in json.load(sys.stdin):
+with open(sys.argv[1]) as source:
+    releases = json.load(source)
+if isinstance(releases, dict):
+    releases = [releases]
+for release in releases:
     if release.get("draft") or release.get("prerelease"):
         continue
+    tag = release.get("tag_name", "")
+    if not re.fullmatch(r"v[0-9]+(?:[.][0-9]+){3}", tag):
+        continue
+    name = "MyClipboard-" + tag[1:].rsplit(".", 1)[0] + "-macOS.zip"
+    url = f"https://github.com/{sys.argv[2]}/releases/download/{tag}/{name}"
     for asset in release.get("assets", []):
-        if not re.fullmatch(r"MyClipboard-[0-9.]+-macOS[.]zip", asset["name"]):
-            continue
-        print(asset["browser_download_url"], asset.get("digest") or "missing")
-        sys.exit(0)
-sys.exit(1)
-' || true
+        if asset["name"] == name and asset["browser_download_url"] == url:
+            print(url, asset.get("digest") or "missing")
+            sys.exit(0)
+PYTHON
 )"
 read -r ZIP_URL DIGEST <<< "$RELEASE" || true
 if [[ -z "${ZIP_URL:-}" ]]; then
