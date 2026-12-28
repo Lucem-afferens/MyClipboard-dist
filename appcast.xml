@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>MyClipboard</title>
+    <item>
+      <title>MyClipboard 0.1.3</title>
+      <pubDate>Mon, 28 Dec 2026 10:14:25 GMT</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/Lucem-afferens/MyClipboard-dist/releases/download/v0.1.3.6/MyClipboard-0.1.3-macOS.zip" type="application/octet-stream" length="5504196" sparkle:edSignature="W+YyL7bPNmJR17dpMnKL1sbBHfy9wj04bIqQiTH7Wj42ZPhI5GumvLNxLtTR9+aWbrIdg8zv1KVCVI1uG6phCg==" />
+    </item>
+  </channel>
+</rss>
