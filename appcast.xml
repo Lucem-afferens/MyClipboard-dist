@@ -3,12 +3,12 @@
   <channel>
     <title>MyClipboard</title>
     <item>
-      <title>MyClipboard 0.1.4</title>
-      <pubDate>Mon, 28 Dec 2026 19:25:06 GMT</pubDate>
-      <sparkle:version>7</sparkle:version>
-      <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
+      <title>MyClipboard 0.1.5</title>
+      <pubDate>Tue, 29 Dec 2026 17:04:17 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.1.5</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/Lucem-afferens/MyClipboard-dist/releases/download/v0.1.4.7/MyClipboard-0.1.4-macOS.zip" type="application/octet-stream" length="5533356" sparkle:edSignature="0Anq8n6YTHqQLLuZrk133x0iHvZWJ1ta/hkdXm/uP5rSg3lmzilphsEgOa4yvlkh95h/imuGXL/f8MT4e7xuAw==" />
+      <enclosure url="https://github.com/Lucem-afferens/MyClipboard-dist/releases/download/v0.1.5.8/MyClipboard-0.1.5-macOS.zip" type="application/octet-stream" length="5552718" sparkle:edSignature="hdPzvEP0Y55AazXER1gECezkgOlPZ1yHXb85fvZNnkw6OdJ9itS14YVn5Bw3vVED8ek6z+wNCkVgg3wHmlIDBQ==" />
     </item>
   </channel>
 </rss>
